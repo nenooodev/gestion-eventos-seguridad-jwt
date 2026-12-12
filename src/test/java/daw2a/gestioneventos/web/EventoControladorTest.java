@@ -12,14 +12,17 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(EventoControlador.class)
+@WithMockUser(roles = "ORGANIZADOR")
 class EventoControladorTest {
 
     @Autowired
@@ -53,6 +56,7 @@ class EventoControladorTest {
         when(eventoServicio.crearEvento(any(EventoRequestDTO.class))).thenReturn(saved);
 
         mockMvc.perform(post("/api/v1/eventos")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(in)))
                 .andExpect(status().isCreated())
