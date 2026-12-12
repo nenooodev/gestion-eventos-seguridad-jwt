@@ -2,11 +2,375 @@ openapi: 3.1.0
 info:
   title: API de gestion de eventos
   version: v1
-  description: Completa este contrato antes de implementar o modificar cada slice.
-paths: {}
+  description: >
+    API REST de gestion de eventos con seguridad JWT.
+    Autenticacion con username/email + password (BCrypt); el JWT lleva sub, roles, exp y jti.
+    Roles: PARTICIPANTE (consultas) y ORGANIZADOR (consultas + crear/editar/borrar).
+    Contrato versionado junto al codigo; lo contrasta OpenApiConformidadTest.
+paths:
+  /auth/register:
+    post:
+      summary: Registro de usuario
+      description: Rol por defecto PARTICIPANTE; admite ORGANIZADOR si se indica en el cuerpo.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroRequest'
+      responses:
+        '201':
+          description: Usuario creado (sin password)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '409':
+          $ref: '#/components/responses/Error409'
+  /auth/login:
+    post:
+      summary: Login, devuelve un JWT firmado
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Token JWT y datos basicos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+  /auth/me:
+    get:
+      summary: Usuario autenticado actual (DTO sin password)
+      responses:
+        '200':
+          description: Usuario autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
+        '401':
+          $ref: '#/components/responses/Error401'
+  /auth/logout:
+    post:
+      summary: Cierra sesion invalidando el jti del JWT hasta que expire
+      responses:
+        '204':
+          description: Token invalidado en el servidor
+        '401':
+          $ref: '#/components/responses/Error401'
+  /api/v1/eventos:
+    get:
+      summary: Lista paginada de eventos (cualquier autenticado)
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: Pagina de eventos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaEventos'
+        '401':
+          $ref: '#/components/responses/Error401'
+    post:
+      summary: Crea un evento (solo ORGANIZADOR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventoRequest'
+      responses:
+        '201':
+          description: Evento creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+  /api/v1/eventos/id/{id}:
+    get:
+      summary: Evento por id (cualquier autenticado)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Evento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoResponse'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /api/v1/eventos/{id}:
+    put:
+      summary: Edita un evento (solo ORGANIZADOR)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventoRequest'
+      responses:
+        '200':
+          description: Evento actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    delete:
+      summary: Borra un evento (solo ORGANIZADOR)
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '204':
+          description: Evento borrado
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+  /api/v1/organizadores:
+    get:
+      summary: Lista de organizadores (cualquier autenticado)
+      responses:
+        '200':
+          description: Organizadores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Organizador'
+        '401':
+          $ref: '#/components/responses/Error401'
+    post:
+      summary: Crea un organizador (solo ORGANIZADOR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizadorRequest'
+      responses:
+        '201':
+          description: Organizador creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organizador'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+  /api/v1/participantes:
+    get:
+      summary: Lista de participantes (cualquier autenticado)
+      responses:
+        '200':
+          description: Participantes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Participante'
+        '401':
+          $ref: '#/components/responses/Error401'
+    post:
+      summary: Crea un participante (solo ORGANIZADOR)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipanteRequest'
+      responses:
+        '201':
+          description: Participante creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Participante'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+security:
+  - bearerAuth: []
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+  responses:
+    Error400:
+      description: Datos de entrada no validos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Error401:
+      description: No autenticado (sin token, token invalido/expirado/revocado)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Error403:
+      description: Autenticado pero con rol insuficiente (se requiere ORGANIZADOR)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Error404:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Error409:
+      description: Conflicto (duplicado)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    RegistroRequest:
+      type: object
+      required: [username, email, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 50 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, writeOnly: true }
+        rol: { type: string, enum: [PARTICIPANTE, ORGANIZADOR], default: PARTICIPANTE }
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, description: Username o email }
+        password: { type: string, writeOnly: true }
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string, description: JWT firmado (sub, roles, exp, jti) }
+        tipo: { type: string, example: Bearer }
+        username: { type: string }
+        rol: { type: string, enum: [PARTICIPANTE, ORGANIZADOR] }
+        expiraEn: { type: string, format: date-time }
+    UsuarioResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        username: { type: string }
+        email: { type: string, format: email }
+        rol: { type: string, enum: [PARTICIPANTE, ORGANIZADOR] }
+    EventoRequest:
+      type: object
+      required: [nombre, organizadorId]
+      properties:
+        nombre: { type: string }
+        descripcion: { type: string, maxLength: 500 }
+        fechaInicio: { type: string, format: date-time }
+        fechaFin: { type: string, format: date-time }
+        organizadorId: { type: integer, format: int64 }
+    EventoResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        nombre: { type: string }
+        fechaInicio: { type: string, nullable: true }
+        fechaFin: { type: string, nullable: true }
+        organizadorId: { type: integer, format: int64 }
+    PaginaEventos:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventoResponse'
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+        number: { type: integer }
+        size: { type: integer }
+    OrganizadorRequest:
+      type: object
+      required: [nombre]
+      properties:
+        nombre: { type: string }
+    Organizador:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        nombre: { type: string }
+    ParticipanteRequest:
+      type: object
+      required: [nombre, usuario, contrasenia, evento]
+      properties:
+        nombre: { type: string }
+        usuario: { type: string, minLength: 6, maxLength: 15 }
+        contrasenia: { type: string, writeOnly: true }
+        evento:
+          type: object
+          properties:
+            id: { type: integer, format: int64 }
+    Participante:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        nombre: { type: string }
+        usuario: { type: string }
+    ApiError:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
