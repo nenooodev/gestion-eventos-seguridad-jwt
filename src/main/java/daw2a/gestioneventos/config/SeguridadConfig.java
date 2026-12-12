@@ -27,8 +27,8 @@ import java.time.LocalDateTime;
 /**
  * Cadena de seguridad JWT (sin sesiones) de la API.
  * Públicas: {@code POST /auth/login} y {@code POST /auth/register} (y el preflight OPTIONS).
- * El resto requiere autenticación; la autorización por roles se afina en el commit
- * {@code feat(security): autorización por roles en endpoints}.
+ * Consultas ({@code GET /api/v1/**}): cualquier usuario autenticado.
+ * Escritura ({@code POST/PUT/DELETE /api/v1/**}): solo rol ORGANIZADOR (403 en caso contrario).
  */
 @Configuration
 public class SeguridadConfig {
@@ -61,6 +61,10 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/**").hasRole("ORGANIZADOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/**").hasRole("ORGANIZADOR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/**").hasRole("ORGANIZADOR")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, ex2) ->
