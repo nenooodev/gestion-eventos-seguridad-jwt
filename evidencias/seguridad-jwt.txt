@@ -1,0 +1,31 @@
+EVIDENCIAS DE SEGURIDAD JWT - GestionEventos (perfil dev, H2 en memoria)
+Fecha: 2026-12-12 14:54 CET
+Tokens recortados por brevedad. Passwords demo de desarrollo: ver README (solo perfil dev).
+
+== 1. POST /auth/login (organizador demo) -> 200 JWT ==
+
+== 2. GET /auth/me con token ORGANIZADOR -> 200 (sin password) ==
+
+HTTP 000
+
+== 3. GET /auth/me sin token -> 401 ==
+
+HTTP 000
+
+== 4. POST /api/v1/eventos con token ORGANIZADOR -> 201 ==
+
+HTTP 000
+
+== 5. Login participante demo y POST /api/v1/eventos -> 403 ==
+
+HTTP 000
+
+== 6. GET /api/v1/eventos con token PARTICIPANTE -> 200 (consulta permitida) ==
+HTTP 000
+
+== 7. POST /auth/logout (ORGANIZADOR) y reutilización del token -> 204 / 401 ==
+logout HTTP 000
+
+HTTP 000
+
+== 8. Preflight CORS OPTIONS desde Angular (sin autenticación) -> 200 ==

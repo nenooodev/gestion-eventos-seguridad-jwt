@@ -42,7 +42,24 @@ public class DataInitializer {
             if (organizadorRepo.count() == 0 && seedOrganizadores > 0) {
                 for (int i = 0; i < seedOrganizadores; i++) {
                     Organizador org = new Organizador();
-                    org.setNombre(faker.company().name());
+                    // nombre es UNIQUE: el Faker puede repetir nombres entre tiradas
+                    String nombreOrg = faker.company().name();
+                    int sufijoOrg = 0;
+                    boolean existeOrg;
+                    do {
+                        existeOrg = false;
+                        for (Organizador o : organizadorRepo.findByNombreContainingIgnoreCase(nombreOrg)) {
+                            if (o.getNombre().equalsIgnoreCase(nombreOrg)) {
+                                existeOrg = true;
+                                break;
+                            }
+                        }
+                        if (existeOrg) {
+                            sufijoOrg++;
+                            nombreOrg = faker.company().name() + " " + sufijoOrg;
+                        }
+                    } while (existeOrg);
+                    org.setNombre(nombreOrg);
                     organizadorRepo.save(org);
                 }
             }
@@ -52,7 +69,17 @@ public class DataInitializer {
                 if (!organizadores.isEmpty()) {
                     for (int i = 0; i < seedEventos; i++) {
                         Evento ev = new Evento();
-                        ev.setNombre(faker.book().title());
+                        // nombre es UNIQUE: dos títulos de Faker iguales tumbaban el arranque en dev
+                        String titulo = faker.book().title();
+                        int sufijoTitulo = 0;
+                        while (eventoRepo.existsByNombre(titulo)) {
+                            sufijoTitulo++;
+                            titulo = faker.book().title() + " (" + sufijoTitulo + ")";
+                            if (sufijoTitulo > 10) {
+                                titulo = titulo + " " + i;
+                            }
+                        }
+                        ev.setNombre(titulo);
                         ev.setDescripcion(faker.lorem().sentence(12));
                         ev.setOrganizador(organizadores.get(rnd.nextInt(organizadores.size())));
                         // Tipo y fechas realistas
