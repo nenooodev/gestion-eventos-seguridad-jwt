@@ -91,6 +91,7 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/**").hasRole("ORGANIZADOR")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/**").hasRole("ORGANIZADOR")
