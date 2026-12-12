@@ -19,8 +19,14 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 import java.time.LocalDateTime;
 
@@ -32,6 +38,12 @@ import java.time.LocalDateTime;
  */
 @Configuration
 public class SeguridadConfig {
+
+    private final String origenCors;
+
+    public SeguridadConfig(@Value("${app.cors.allowed-origin:http://localhost:4200}") String origenCors) {
+        this.origenCors = origenCors;
+    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -50,11 +62,29 @@ public class SeguridadConfig {
         return new FiltroJwt(jwtServicio, userDetailsService, blacklist);
     }
 
+    /**
+     * CORS para el cliente Angular: un único origen explícito (nada de {@code *}),
+     * métodos y headers necesarios para consumir la API con JWT.
+     * El preflight {@code OPTIONS} no requiere autenticación.
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of(origenCors));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setMaxAge(3600L);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
+    }
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http,
                                            FiltroJwt filtroJwt,
                                            ObjectMapper objectMapper) throws Exception {
         http
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
