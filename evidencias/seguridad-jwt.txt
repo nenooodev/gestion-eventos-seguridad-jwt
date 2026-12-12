@@ -1,31 +1,46 @@
 EVIDENCIAS DE SEGURIDAD JWT - GestionEventos (perfil dev, H2 en memoria)
-Fecha: 2026-12-12 14:54 CET
+Fecha: 2026-12-12 14:57 CET
 Tokens recortados por brevedad. Passwords demo de desarrollo: ver README (solo perfil dev).
 
-== 1. POST /auth/login (organizador demo) -> 200 JWT ==
+== 1. POST /auth/login (organizador demo) -> 200 JWT (claims sub, roles, exp, jti) ==
+{
+ "token": "eyJhbGciOiJIUzI1NiJ9.eyJzdWI...(recortado)",
+ "tipo": "Bearer",
+ "username": "organizador",
+ "rol": "ORGANIZADOR",
+ "expiraEn": "2026-12-12T15:57:59.818674315Z"
+}
+HTTP 200
 
-== 2. GET /auth/me con token ORGANIZADOR -> 200 (sin password) ==
-
-HTTP 000
+== 2. GET /auth/me con token ORGANIZADOR -> 200 (DTO sin password) ==
+{"id":1,"username":"organizador","email":"organizador@demo.local","rol":"ORGANIZADOR"}
+HTTP 200
 
 == 3. GET /auth/me sin token -> 401 ==
-
-HTTP 000
+{"timestamp":"2026-12-12T14:57:59.867159157","status":401,"error":"Unauthorized","message":"No autenticado: se requiere un JWT válido","path":"/auth/me"}
+HTTP 401
 
 == 4. POST /api/v1/eventos con token ORGANIZADOR -> 201 ==
-
-HTTP 000
+{"id":17,"nombre":"Evento evidencia JWT","fechaInicio":null,"fechaFin":null,"organizadorId":1}
+HTTP 201
 
 == 5. Login participante demo y POST /api/v1/eventos -> 403 ==
-
-HTTP 000
+{"timestamp":"2026-12-12T14:57:59.956352425","status":403,"error":"Forbidden","message":"Acceso denegado: rol insuficiente","path":"/api/v1/eventos"}
+HTTP 403
 
 == 6. GET /api/v1/eventos con token PARTICIPANTE -> 200 (consulta permitida) ==
-HTTP 000
+HTTP 200
 
 == 7. POST /auth/logout (ORGANIZADOR) y reutilización del token -> 204 / 401 ==
-logout HTTP 000
-
-HTTP 000
+logout HTTP 204
+{"timestamp":"2026-12-12T14:57:59.981698248","status":401,"error":"Unauthorized","message":"No autenticado: se requiere un JWT válido","path":"/auth/me"}
+HTTP 401
 
 == 8. Preflight CORS OPTIONS desde Angular (sin autenticación) -> 200 ==
+HTTP/1.1 200 
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Access-Control-Allow-Origin: http://localhost:4200
+Access-Control-Allow-Methods: GET,POST,PUT,DELETE,OPTIONS
+Access-Control-Allow-Headers: authorization, content-type
+Access-Control-Max-Age: 3600
