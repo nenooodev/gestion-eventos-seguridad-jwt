@@ -1,0 +1,93 @@
+package daw2a.gestioneventos.config;
+
+import tools.jackson.databind.ObjectMapper;
+import daw2a.gestioneventos.dto.ApiError;
+import daw2a.gestioneventos.seguridad.FiltroJwt;
+import daw2a.gestioneventos.seguridad.JwtServicio;
+import daw2a.gestioneventos.seguridad.TokenBlacklist;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+import java.time.LocalDateTime;
+
+/**
+ * Cadena de seguridad JWT (sin sesiones) de la API.
+ * Públicas: {@code POST /auth/login} y {@code POST /auth/register} (y el preflight OPTIONS).
+ * El resto requiere autenticación; la autorización por roles se afina en el commit
+ * {@code feat(security): autorización por roles en endpoints}.
+ */
+@Configuration
+public class SeguridadConfig {
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
+
+    @Bean
+    public FiltroJwt filtroJwt(JwtServicio jwtServicio,
+                               UserDetailsService userDetailsService,
+                               TokenBlacklist blacklist) {
+        return new FiltroJwt(jwtServicio, userDetailsService, blacklist);
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http,
+                                           FiltroJwt filtroJwt,
+                                           ObjectMapper objectMapper) throws Exception {
+        http
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/h2-console/**").permitAll()
+                        .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, ex2) ->
+                                writeError(objectMapper, request, response, HttpStatus.UNAUTHORIZED,
+                                        "No autenticado: se requiere un JWT válido"))
+                        .accessDeniedHandler((request, response, ex2) ->
+                                writeError(objectMapper, request, response, HttpStatus.FORBIDDEN,
+                                        "Acceso denegado: rol insuficiente")))
+                .headers(h -> h.frameOptions(f -> f.sameOrigin()))
+                .addFilterBefore(filtroJwt, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+    }
+
+    private static void writeError(ObjectMapper objectMapper,
+                                   HttpServletRequest request,
+                                   HttpServletResponse response,
+                                   HttpStatus status,
+                                   String message) throws java.io.IOException {
+        ApiError error = ApiError.builder()
+                .timestamp(LocalDateTime.now())
+                .status(status.value())
+                .error(status.getReasonPhrase())
+                .message(message)
+                .path(request.getRequestURI())
+                .build();
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        objectMapper.writeValue(response.getOutputStream(), error);
+    }
+}
