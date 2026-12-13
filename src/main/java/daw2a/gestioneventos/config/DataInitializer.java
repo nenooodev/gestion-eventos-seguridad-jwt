@@ -3,9 +3,12 @@ package daw2a.gestioneventos.config;
 import daw2a.gestioneventos.dominio.Evento;
 import daw2a.gestioneventos.dominio.Organizador;
 import daw2a.gestioneventos.dominio.Participante;
+import daw2a.gestioneventos.dominio.Rol;
+import daw2a.gestioneventos.dominio.Usuario;
 import daw2a.gestioneventos.repo.EventoRepo;
 import daw2a.gestioneventos.repo.OrganizadorRepo;
 import daw2a.gestioneventos.repo.ParticipanteRepo;
+import daw2a.gestioneventos.repo.UsuarioRepo;
 import net.datafaker.Faker;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
@@ -27,6 +30,7 @@ public class DataInitializer {
     ApplicationRunner loadData(OrganizadorRepo organizadorRepo,
                                EventoRepo eventoRepo,
                                ParticipanteRepo participanteRepo,
+                               UsuarioRepo usuarioRepo,
                                @Value("${seed.organizadores:5}") int seedOrganizadores,
                                @Value("${seed.eventos:10}") int seedEventos,
                                @Value("${seed.participantes:20}") int seedParticipantes) {
@@ -38,7 +42,24 @@ public class DataInitializer {
             if (organizadorRepo.count() == 0 && seedOrganizadores > 0) {
                 for (int i = 0; i < seedOrganizadores; i++) {
                     Organizador org = new Organizador();
-                    org.setNombre(faker.company().name());
+                    // nombre es UNIQUE: el Faker puede repetir nombres entre tiradas
+                    String nombreOrg = faker.company().name();
+                    int sufijoOrg = 0;
+                    boolean existeOrg;
+                    do {
+                        existeOrg = false;
+                        for (Organizador o : organizadorRepo.findByNombreContainingIgnoreCase(nombreOrg)) {
+                            if (o.getNombre().equalsIgnoreCase(nombreOrg)) {
+                                existeOrg = true;
+                                break;
+                            }
+                        }
+                        if (existeOrg) {
+                            sufijoOrg++;
+                            nombreOrg = faker.company().name() + " " + sufijoOrg;
+                        }
+                    } while (existeOrg);
+                    org.setNombre(nombreOrg);
                     organizadorRepo.save(org);
                 }
             }
@@ -48,7 +69,17 @@ public class DataInitializer {
                 if (!organizadores.isEmpty()) {
                     for (int i = 0; i < seedEventos; i++) {
                         Evento ev = new Evento();
-                        ev.setNombre(faker.book().title());
+                        // nombre es UNIQUE: dos títulos de Faker iguales tumbaban el arranque en dev
+                        String titulo = faker.book().title();
+                        int sufijoTitulo = 0;
+                        while (eventoRepo.existsByNombre(titulo)) {
+                            sufijoTitulo++;
+                            titulo = faker.book().title() + " (" + sufijoTitulo + ")";
+                            if (sufijoTitulo > 10) {
+                                titulo = titulo + " " + i;
+                            }
+                        }
+                        ev.setNombre(titulo);
                         ev.setDescripcion(faker.lorem().sentence(12));
                         ev.setOrganizador(organizadores.get(rnd.nextInt(organizadores.size())));
                         // Tipo y fechas realistas
@@ -69,13 +100,49 @@ public class DataInitializer {
                     for (int i = 0; i < seedParticipantes; i++) {
                         Participante p = new Participante();
                         p.setNombre(faker.name().fullName());
-                        p.setUsuario(faker.internet().username());
+                        // La entidad exige usuario de 6 a 15 caracteres y único:
+                        // el username de Faker puede quedarse fuera de rango o repetirse.
+                        String base = faker.internet().username();
+                        if (base.length() > 12) {
+                            base = base.substring(0, 12);
+                        }
+                        String usuario = base + i;
+                        while (usuario.length() < 6) {
+                            usuario = usuario + "x";
+                        }
+                        if (usuario.length() > 15) {
+                            usuario = usuario.substring(0, 15);
+                        }
+                        int sufijo = 0;
+                        while (participanteRepo.existsByUsuario(usuario) && sufijo < 90) {
+                            usuario = (usuario.length() > 13 ? usuario.substring(0, 13) : usuario) + "x" + sufijo;
+                            sufijo++;
+                        }
+                        p.setUsuario(usuario);
                         String rawPwd = faker.internet().password(10, 18);
                         p.setContrasenia(encoder.encode(rawPwd));
                         p.setEvento(eventos.get(rnd.nextInt(eventos.size())));
                         participanteRepo.save(p);
                     }
                 }
+            }
+
+            // Usuarios demo SOLO para desarrollo local (perfil dev), documentados en el README.
+            if (!usuarioRepo.existsByUsername("organizador")) {
+                usuarioRepo.save(Usuario.builder()
+                        .username("organizador")
+                        .email("organizador@demo.local")
+                        .password(encoder.encode("Organizador123"))
+                        .rol(Rol.ORGANIZADOR)
+                        .build());
+            }
+            if (!usuarioRepo.existsByUsername("participante")) {
+                usuarioRepo.save(Usuario.builder()
+                        .username("participante")
+                        .email("participante@demo.local")
+                        .password(encoder.encode("Participante123"))
+                        .rol(Rol.PARTICIPANTE)
+                        .build());
             }
         };
     }

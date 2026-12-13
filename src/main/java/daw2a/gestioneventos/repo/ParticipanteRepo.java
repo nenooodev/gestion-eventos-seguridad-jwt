@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface ParticipanteRepo extends JpaRepository<Participante,Long> {
     List<Participante> findByNombreContainingIgnoreCase(String nombre);
+    boolean existsByUsuario(String usuario);
 }
