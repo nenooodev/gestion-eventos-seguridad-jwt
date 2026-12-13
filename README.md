@@ -5,8 +5,6 @@ autenticación JWT, autorización por roles (`PARTICIPANTE` / `ORGANIZADOR`),
 CORS para el cliente Angular, migraciones Flyway y contrato OpenAPI.
 
 > Este repositorio contiene el Ejercicio 03 (Seguridad JWT) de DWES/UD02.
-> La rama de trabajo es `feat/seguridad-jwt-eventos`; el PR hacia `main`
-> está abierto sin mergear.
 
 ## Arranque
 

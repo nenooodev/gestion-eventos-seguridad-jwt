@@ -44,3 +44,29 @@ Access-Control-Allow-Origin: http://localhost:4200
 Access-Control-Allow-Methods: GET,POST,PUT,DELETE,OPTIONS
 Access-Control-Allow-Headers: authorization, content-type
 Access-Control-Max-Age: 3600
+
+-- Ampliación 2026-12-13 (secciones 9-12): PUT/DELETE verificados contra bootRun perfil dev --
+
+== 9a. POST /api/v1/eventos con token ORGANIZADOR -> 201 (creación previa) ==
+{"id":17,"nombre":"Evento evidencia PUT DELETE","fechaInicio":null,"fechaFin":null,"organizadorId":1}
+HTTP 201
+
+== 9. PUT /api/v1/eventos/17 con token ORGANIZADOR -> 200 (edición) ==
+{"id":17,"nombre":"Evento evidencia PUT DELETE editado","fechaInicio":null,"fechaFin":null,"organizadorId":1}
+HTTP 200
+
+== 10a. PUT /api/v1/eventos/17 con token PARTICIPANTE -> 403 ==
+{"timestamp":"2026-12-13T01:52:06.200280048","status":403,"error":"Forbidden","message":"Acceso denegado: rol insuficiente","path":"/api/v1/eventos/17"}
+HTTP 403
+
+== 10b. DELETE /api/v1/eventos/17 con token PARTICIPANTE -> 403 ==
+{"timestamp":"2026-12-13T01:52:06.203318561","status":403,"error":"Forbidden","message":"Acceso denegado: rol insuficiente","path":"/api/v1/eventos/17"}
+HTTP 403
+
+== 11. DELETE /api/v1/eventos/17 con token ORGANIZADOR -> 204 (sin cuerpo) ==
+(sin cuerpo)
+HTTP 204
+
+== 12. GET /api/v1/eventos/id/17 tras el DELETE -> 404 ==
+{"timestamp":"2026-12-13T01:52:06.214441927","status":404,"error":"Not Found","message":"Evento no encontrado con id=17","path":"/api/v1/eventos/id/17"}
+HTTP 404
